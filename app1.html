@@ -1,0 +1,539 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Liquid Glass Pomodoro - Focus Analytics Hub</title>
+    <style>
+        :root {
+            --bg-color: #030408;
+            --glass-bg: rgba(20, 24, 45, 0.75);
+            --glass-border: rgba(255, 255, 255, 0.15);
+            --text-main: #ffffff;
+            --text-sub: #cbd5e1;
+            --accent-work: #ff0055; 
+            --accent-break: #00f0ff; 
+            --glow: rgba(255, 42, 95, 0.6);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow-y: auto;
+            overflow-x: hidden;
+            padding: 40px 20px;
+            position: relative;
+        }
+
+        .vibrant-scenery {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            background: radial-gradient(circle at 50% 50%, #0c0f2b 0%, #020306 100%);
+        }
+
+        .liquid-orb {
+            position: absolute;
+            border-radius: 50%;
+            filter: blur(80px);
+            mix-blend-mode: screen;
+            opacity: 0.5;
+            animation: drift 15s infinite alternate ease-in-out;
+        }
+
+        .orb-1 { width: 500px; height: 500px; background: #ff0055; top: -10%; right: -10%; }
+        .orb-2 { width: 500px; height: 500px; background: #00f0ff; bottom: -10%; left: -10%; animation-delay: -3s; }
+
+        @keyframes drift {
+            0% { transform: translate(0, 0) scale(1); }
+            100% { transform: translate(50px, 50px) scale(1.1); }
+        }
+
+        .app-wrapper {
+            position: relative;
+            z-index: 1;
+            width: 100%;
+            max-width: 420px;
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+        }
+
+        .glass-panel {
+            background: var(--glass-bg);
+            backdrop-filter: blur(30px);
+            -webkit-backdrop-filter: blur(30px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 30px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5), inset 0 1px 2px rgba(255, 255, 255, 0.2);
+            text-align: center;
+        }
+
+        .modes {
+            display: flex;
+            background: rgba(0, 0, 0, 0.4);
+            padding: 5px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .mode-btn {
+            flex: 1;
+            padding: 10px;
+            background: transparent;
+            border: none;
+            color: var(--text-sub);
+            font-weight: 700;
+            font-size: 0.85rem;
+            cursor: pointer;
+            border-radius: 8px;
+            transition: all 0.2s;
+        }
+
+        .mode-btn.active {
+            color: #ffffff;
+            background: rgba(255, 255, 255, 0.15);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+
+        .timer-circle-wrap {
+            position: relative;
+            width: 220px;
+            height: 220px;
+            margin: 0 auto 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #particleCanvas { position: absolute; width: 100%; height: 100%; border-radius: 50%; pointer-events: none; }
+        .svg-ring { position: absolute; top: 0; left: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+        .bg-track { fill: none; stroke: rgba(255, 255, 255, 0.04); stroke-width: 10; }
+        .progress-track { fill: none; stroke: var(--accent-work); stroke-width: 10; stroke-linecap: round; stroke-dasharray: 628; stroke-dashoffset: 0; transition: stroke-dashoffset 1s linear; filter: drop-shadow(0px 0px 12px var(--glow)); }
+        .timer-display { position: absolute; font-size: 3.5rem; font-weight: 300; text-shadow: 0 0 15px var(--glow); }
+
+        /* Dynamic Real-time Stat Grid Dashboard */
+        .analytics-deck {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .stat-card {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 14px;
+            padding: 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .stat-val {
+            font-size: 1.4rem;
+            font-weight: 800;
+            color: #ffffff;
+            margin-bottom: 2px;
+        }
+
+        #statStreak {
+            color: #ff9f43;
+            text-shadow: 0 0 10px rgba(255, 159, 67, 0.4);
+        }
+
+        #statHours {
+            color: #2ed573;
+            text-shadow: 0 0 10px rgba(46, 213, 115, 0.4);
+        }
+
+        .stat-lbl {
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: var(--text-sub);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .quote-box {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 14px;
+            padding: 18px;
+            margin-top: 15px;
+            min-height: 90px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .quote-text { 
+            font-size: 0.85rem; 
+            color: #ffffff; 
+            font-style: italic; 
+            margin-bottom: 8px; 
+            line-height: 1.4;
+            transition: opacity 0.4s ease;
+            opacity: 1;
+        }
+        
+        .quote-author { 
+            font-size: 0.75rem; 
+            color: var(--accent-break); 
+            font-weight: 700; 
+            text-transform: uppercase; 
+            letter-spacing: 0.5px;
+            transition: opacity 0.4s ease;
+            opacity: 1;
+        }
+
+        .notice-box {
+            background: linear-gradient(135deg, rgba(0, 240, 255, 0.1), rgba(0, 0, 0, 0.4));
+            border: 1px solid rgba(0, 240, 255, 0.3);
+            border-radius: 16px;
+            padding: 15px 20px;
+            margin-top: 15px;
+            text-align: left;
+            box-shadow: 0 8px 32px rgba(0, 240, 255, 0.05);
+        }
+
+        .notice-header { font-size: 0.85rem; font-weight: 800; color: var(--accent-break); letter-spacing: 0.5px; margin-bottom: 6px; text-transform: uppercase; }
+        .notice-text { font-size: 0.8rem; color: #e2e8f0; line-height: 1.4; font-weight: 500; }
+
+        .control-group {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+        }
+
+        .btn {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid var(--glass-border);
+            color: var(--text-main);
+            padding: 14px;
+            font-size: 1rem;
+            font-weight: 700;
+            border-radius: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn:hover { background: rgba(255, 255, 255, 0.18); transform: translateY(-2px); }
+        .btn-primary { background: linear-gradient(135deg, #ff0055, #ff5500); border: none; box-shadow: 0 6px 20px var(--glow); }
+
+        .settings-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            text-align: left;
+        }
+
+        .setting-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .setting-row label { font-size: 0.85rem; font-weight: 600; color: var(--text-sub); }
+        .setting-row input { width: 90px; background: rgba(0, 0, 0, 0.5); border: 1px solid var(--glass-border); border-radius: 8px; padding: 6px; color: white; text-align: center; font-weight: 700; outline: none; }
+    </style>
+</head>
+<body>
+
+    <div class="vibrant-scenery">
+        <div class="liquid-orb orb-1"></div>
+        <div class="liquid-orb orb-2"></div>
+    </div>
+
+    <div class="app-wrapper">
+        
+        <!-- SECTION 1: Clock Face & Analytic Tracking -->
+        <div class="glass-panel">
+            <div class="modes">
+                <button class="mode-btn active" onclick="switchMode('work')">Deep Focus</button>
+                <button class="mode-btn" onclick="switchMode('short')">Short Break</button>
+                <button class="mode-btn" onclick="switchMode('long')">Long Break</button>
+            </div>
+
+            <div class="timer-circle-wrap">
+                <canvas id="particleCanvas"></canvas>
+                <svg class="svg-ring" viewBox="0 0 220 220">
+                    <circle class="bg-track" cx="110" cy="110" r="100"></circle>
+                    <circle class="progress-track" id="progressRing" cx="110" cy="110" r="100"></circle>
+                </svg>
+                <div class="timer-display" id="timerDisplay">25:00</div>
+            </div>
+
+            <!-- Focus Metric Analytics Grid -->
+            <div class="analytics-deck">
+                <div class="stat-card">
+                    <div class="stat-val" id="statStreak">0 🔥</div>
+                    <div class="stat-lbl">Day Streak</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-val" id="statHours">0.0h</div>
+                    <div class="stat-lbl">Total Focused</div>
+                </div>
+            </div>
+
+            <!-- Auto-cycling Quote Area -->
+            <div class="quote-box">
+                <div class="quote-text" id="quoteText">"No matter how weak or unworthy you feel, keep your heart burning."</div>
+                <div class="quote-author" id="quoteAuthor">Kyojuro Rengoku</div>
+            </div>
+
+            <!-- User Notice Box -->
+            <div class="notice-box">
+                <div class="notice-header">🎧 Soundscape Update</div>
+                <div class="notice-text">
+                    Looking for a music player? We are currently crafting a fully loaded, immersive lofi audio engine just for you! Stay focused, great things take a little time to build.
+                </div>
+            </div>
+        </div>
+
+        <!-- SECTION 2: Control Deck (Scroll Target) -->
+        <div class="glass-panel">
+            <div class="control-group">
+                <button class="btn btn-primary" id="startBtn" onclick="toggleTimer()">Start Focus</button>
+                <button class="btn" onclick="resetTimer()">Reset App</button>
+            </div>
+        </div>
+
+        <!-- SECTION 3: Time Configurations Form -->
+        <div class="glass-panel">
+            <div class="settings-grid">
+                <div class="setting-row">
+                    <label>Focus Duration (Min)</label>
+                    <input type="number" id="workInput" value="25" min="1" onchange="updateCustomTimes()">
+                </div>
+                <div class="setting-row">
+                    <label>Short Break Duration (Min)</label>
+                    <input type="number" id="shortInput" value="5" min="1" onchange="updateCustomTimes()">
+                </div>
+                <div class="setting-row">
+                    <label>Long Break Duration (Min)</label>
+                    <input type="number" id="longInput" value="15" min="1" onchange="updateCustomTimes()">
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const quoteBank = [
+            { text: "No matter how weak or unworthy you feel, keep your heart burning.", author: "Kyojuro Rengoku (Demon Slayer)" },
+            { text: "The only way to do great work is to love what you do.", author: "Albert Einstein" },
+            { text: "If you don't like your destiny, don't accept it. Instead, have the courage to change it.", author: "Naruto Uzumaki" },
+            { text: "It always seems impossible until it's done.", author: "Nelson Mandela" },
+            { text: "Work hard in silence. Let your success make the noise.", author: "Vegeta (Dragon Ball)" },
+            { text: "Concentrate all your thoughts upon the work at hand.", author: "Alexander Graham Bell" },
+            { text: "You can't sit around envying other people's talents. You have to go out and struggle.", author: "Kakashi Hatake" },
+            { text: "Quality is not an act, it is a habit.", author: "Aristotle" }
+        ];
+
+        let currentQuoteIndex = 0;
+        let currentMode = 'work'; 
+        let isRunning = false;
+        let timerInterval = null;
+        let totalSeconds = 25 * 60;
+        let timeRemaining = totalSeconds;
+
+        // Analytics State Management Properties
+        let streak = parseInt(localStorage.getItem('pomo_streak')) || 0;
+        let totalSecondsFocused = parseFloat(localStorage.getItem('pomo_seconds_focused')) || 0.0;
+        let lastFocusDate = localStorage.getItem('pomo_last_date') || "";
+
+        const durations = { work: 25 * 60, short: 5 * 60, long: 15 * 60 };
+
+        const root = document.documentElement;
+        const display = document.getElementById('timerDisplay');
+        const startBtn = document.getElementById('startBtn');
+        const progressRing = document.getElementById('progressRing');
+        const ringCircumference = 2 * Math.PI * 100; 
+
+        const canvas = document.getElementById('particleCanvas');
+        const ctx = canvas.getContext('2d');
+        let particlesArray = [];
+        canvas.width = 220; canvas.height = 220;
+
+        class Particle {
+            constructor() {
+                this.x = canvas.width / 2; this.y = canvas.height / 2;
+                this.size = Math.random() * 3 + 1;
+                this.angle = Math.random() * Math.PI * 2;
+                this.radius = Math.random() * 20 + 5;
+                this.speed = Math.random() * 0.04 + 0.02; 
+                this.alpha = 1; this.fadeRate = Math.random() * 0.015 + 0.005;
+            }
+            update() {
+                this.angle += this.speed; this.radius += 0.6; this.alpha -= this.fadeRate;
+                this.x = canvas.width / 2 + Math.cos(this.angle) * this.radius;
+                this.y = canvas.height / 2 + Math.sin(this.angle) * this.radius;
+            }
+            draw() {
+                ctx.save(); ctx.globalAlpha = this.alpha;
+                ctx.fillStyle = getComputedStyle(root).getPropertyValue('--accent-work').trim();
+                ctx.beginPath(); ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2); ctx.fill(); ctx.restore();
+            }
+        }
+
+        function handleParticles() {
+            if (isRunning && Math.random() < 0.5) particlesArray.push(new Particle());
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            for (let i = 0; i < particlesArray.length; i++) {
+                particlesArray[i].update(); particlesArray[i].draw();
+                if (particlesArray[i].alpha <= 0) { particlesArray.splice(i, 1); i--; }
+            }
+            requestAnimationFrame(handleParticles);
+        }
+
+        // Dedicated Performance Metric Analytics Rendering
+        function updateAnalyticsDashboard() {
+            document.getElementById('statStreak').textContent = `${streak} 🔥`;
+            const hours = (totalSecondsFocused / 3600).toFixed(1);
+            document.getElementById('statHours').textContent = `${hours}h`;
+        }
+
+        function checkAndProcessStreak() {
+            const todayStr = new Date().toDateString();
+            if (lastFocusDate === "") {
+                streak = 1;
+            } else {
+                const lastDate = new Date(lastFocusDate);
+                const todayDate = new Date(todayStr);
+                const diffTime = Math.abs(todayDate - lastDate);
+                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+                if (diffDays === 1) {
+                    streak++; // Next consecutive day streak milestone unlocked
+                } else if (diffDays > 1) {
+                    streak = 1; // Streak broken, reset core counter
+                }
+            }
+            lastFocusDate = todayStr;
+            localStorage.setItem('pomo_streak', streak);
+            localStorage.setItem('pomo_last_date', lastFocusDate);
+        }
+
+        function cycleQuote() {
+            const txtEl = document.getElementById('quoteText');
+            const authEl = document.getElementById('quoteAuthor');
+            txtEl.style.opacity = 0; authEl.style.opacity = 0;
+            setTimeout(() => {
+                currentQuoteIndex = (currentQuoteIndex + 1) % quoteBank.length;
+                const nextQuote = quoteBank[currentQuoteIndex];
+                txtEl.textContent = `"${nextQuote.text}"`;
+                authEl.textContent = nextQuote.author;
+                txtEl.style.opacity = 1; authEl.style.opacity = 1;
+            }, 400);
+        }
+
+        function initTimer() {
+            totalSeconds = durations[currentMode];
+            timeRemaining = totalSeconds;
+            updateDisplay();
+            updateProgress();
+        }
+
+        function updateDisplay() {
+            const minutes = Math.floor(timeRemaining / 60);
+            const seconds = timeRemaining % 60;
+            display.textContent = `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+        }
+
+        function updateProgress() {
+            const progress = timeRemaining / totalSeconds;
+            const offset = ringCircumference * (1 - progress);
+            progressRing.style.strokeDashoffset = offset;
+        }
+
+        function toggleTimer() {
+            if (isRunning) {
+                clearInterval(timerInterval);
+                startBtn.textContent = 'Start Focus';
+                isRunning = false;
+            } else {
+                isRunning = true;
+                startBtn.textContent = 'Pause';
+                timerInterval = setInterval(() => {
+                    if (timeRemaining > 0) {
+                        timeRemaining--; 
+                        
+                        // Increment time statistics if working in Focus Mode
+                        if (currentMode === 'work') {
+                            totalSecondsFocused++;
+                            localStorage.setItem('pomo_seconds_focused', totalSecondsFocused);
+                            updateAnalyticsDashboard();
+                        }
+                        
+                        updateDisplay(); 
+                        updateProgress();
+                    } else {
+                        clearInterval(timerInterval); 
+                        handleCycleComplete();
+                    }
+                }, 1000);
+            }
+        }
+
+        function resetTimer() {
+            clearInterval(timerInterval); isRunning = false;
+            startBtn.textContent = 'Start Focus';
+            particlesArray = []; initTimer();
+        }
+
+        function handleCycleComplete() {
+            isRunning = false; startBtn.textContent = 'Start Focus';
+            
+            if (currentMode === 'work') {
+                checkAndProcessStreak();
+                updateAnalyticsDashboard();
+            }
+
+            alert(currentMode === 'work' ? `Focus segment completed successfully! Take a break.` : `Break ended! Ready to focus?`); 
+            resetTimer();
+        }
+
+        function switchMode(mode) {
+            currentMode = mode;
+            document.querySelectorAll('.mode-btn').forEach(btn => btn.classList.remove('active'));
+            event.target.classList.add('active');
+            root.style.setProperty('--accent-work', mode === 'work' ? '#ff0055' : '#00f0ff');
+            root.style.setProperty('--glow', mode === 'work' ? 'rgba(255, 42, 95, 0.6)' : 'rgba(0, 240, 255, 0.6)');
+            resetTimer();
+        }
+
+        function updateCustomTimes() {
+            durations.work = parseInt(document.getElementById('workInput').value) * 60 || 60;
+            durations.short = parseInt(document.getElementById('shortInput').value) * 60 || 60;
+            durations.long = parseInt(document.getElementById('longInput').value) * 60 || 60;
+            if (!isRunning) resetTimer();
+        }
+
+        // Engine Boot Tasks Execution
+        progressRing.style.strokeDasharray = ringCircumference;
+        initTimer();
+        handleParticles();
+        updateAnalyticsDashboard();
+        setInterval(cycleQuote, 10000);
+    </script>
+</body>
+</html>
